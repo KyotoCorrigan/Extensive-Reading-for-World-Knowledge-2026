@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group Randomizer — Extensive Reading for World Knowledge</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+
+  header { background: #1F4E79; color: white; padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header h1 { font-size: 18px; font-weight: 500; }
+  header span { font-size: 13px; opacity: 0.75; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.5rem; }
+
+  .controls { background: white; border-radius: 12px; border: 0.5px solid #e0e0e0; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .controls label { font-size: 12px; font-weight: 500; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  select { font-size: 13px; padding: 7px 10px; border: 0.5px solid #ccc; border-radius: 8px; background: white; color: #1a1a1a; cursor: pointer; }
+  select:focus { outline: 2px solid #185FA5; }
+
+  .size-toggle { display: flex; gap: 6px; }
+  .size-btn { font-size: 13px; padding: 7px 14px; border: 0.5px solid #ccc; border-radius: 8px; background: white; color: #555; cursor: pointer; transition: all 0.15s; }
+  .size-btn.active { background: #185FA5; color: white; border-color: #185FA5; }
+  .size-btn:hover:not(.active) { background: #f0f0f0; }
+
+  .divider { width: 1px; height: 32px; background: #e0e0e0; }
+
+  .btn { font-size: 13px; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; transition: all 0.15s; border: 0.5px solid #ccc; background: white; color: #1a1a1a; }
+  .btn:hover { background: #f0f0f0; }
+  .btn.primary { background: #185FA5; color: white; border-color: #185FA5; }
+  .btn.primary:hover { background: #0C447C; }
+  .btn.success { background: #1D9E75; color: white; border-color: #1D9E75; }
+
+  .stats-bar { display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .stat { background: white; border: 0.5px solid #e0e0e0; border-radius: 8px; padding: 10px 16px; font-size: 12px; color: #666; min-width: 100px; }
+  .stat strong { font-size: 20px; font-weight: 500; color: #1a1a1a; display: block; margin-bottom: 2px; }
+
+  .absent-panel { background: white; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; display: none; }
+  .absent-panel.open { display: block; }
+  .absent-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .absent-header span { font-size: 13px; font-weight: 500; color: #444; }
+  .absent-header small { font-size: 12px; color: #888; }
+  .absent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px; max-height: 240px; overflow-y: auto; border: 0.5px solid #eee; border-radius: 8px; padding: 10px; background: #fafafa; }
+  .absent-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
+  .absent-item:hover { background: #f0f0f0; }
+  .absent-item label { font-size: 12px; color: #444; cursor: pointer; line-height: 1.3; }
+  .absent-item input[type="checkbox"] { cursor: pointer; accent-color: #185FA5; width: 14px; height: 14px; flex-shrink: 0; }
+  .absent-item.absent label { color: #aaa; text-decoration: line-through; }
+
+  .groups-section { background: white; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+  .groups-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+  .groups-header h2 { font-size: 15px; font-weight: 500; }
+  .groups-header .week-tag { font-size: 12px; background: #E6F1FB; color: #185FA5; padding: 3px 10px; border-radius: 99px; font-weight: 500; }
+
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
+  .group-card { border: 0.5px solid #e0e0e0; border-radius: 10px; padding: 12px 14px; background: #fafafa; }
+  .group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 0.5px solid #e8e8e8; }
+  .member { font-size: 13px; color: #333; padding: 3px 0; border-bottom: 0.5px solid #f0f0f0; line-height: 1.4; }
+  .member:last-child { border-bottom: none; }
+
+  .placeholder { text-align: center; padding: 3rem 1rem; color: #aaa; font-size: 14px; }
+  .placeholder .icon { font-size: 36px; margin-bottom: 12px; }
+  .placeholder p { margin-bottom: 6px; }
+  .placeholder small { font-size: 12px; }
+
+  .bottom-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .print-area { display: none; }
+
+  @media print {
+    header, .controls, .stats-bar, .absent-panel, .bottom-bar { display: none !important; }
+    body { background: white; }
+    .container { padding: 0; max-width: 100%; }
+    .groups-section { border: none; padding: 0; box-shadow: none; }
+    .groups-header h2 { font-size: 18px; margin-bottom: 4px; }
+    .week-tag { font-size: 13px; }
+    .groups-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .group-card { border: 1px solid #ccc; break-inside: avoid; }
+  }
+
+  @media (max-width: 600px) {
+    .controls { flex-direction: column; align-items: flex-start; }
+    .divider { display: none; }
+    header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Extensive Reading for World Knowledge — Group Randomizer</h1>
+  <span>Christopher Corrigan &nbsp;|&nbsp; 167 students &nbsp;|&nbsp; Spring 2026</span>
+</header>
+
+<div class="container">
+
+  <div class="controls">
+    <label>Week</label>
+    <select id="weekSel" onchange="updateWeekLabel()">
+      <option value="2">Week 2 — Food &amp; Identity</option>
+      <option value="3">Week 3 — Language &amp; Power</option>
+      <option value="4">Week 4 — Gender &amp; Tradition</option>
+      <option value="5">Week 5 — Migration &amp; Belonging</option>
+      <option value="6">Week 6 — Environment &amp; Cultural Practice</option>
+      <option value="7">Week 7 — Midterm Reflection</option>
+      <option value="8">Week 8 — Education Around the World</option>
+      <option value="9">Week 9 — Happiness &amp; Well-being</option>
+      <option value="10">Week 10 — Technology &amp; Cultural Change</option>
+      <option value="11">Week 11 — Sports, Games &amp; Culture</option>
+      <option value="12">Week 12 — Urban Life &amp; City Cultures</option>
+      <option value="13">Week 13 — Art, Storytelling &amp; Memory</option>
+    </select>
+
+    <div class="divider"></div>
+    <label>Group size</label>
+    <div class="size-toggle">
+      <button class="size-btn" id="btn4" onclick="setSize(4)">4 members</button>
+      <button class="size-btn active" id="btn5" onclick="setSize(5)">5 members</button>
+    </div>
+
+    <div class="divider"></div>
+    <button class="btn" onclick="toggleAbsent()">&#x2713; Mark absent</button>
+    <button class="btn primary" onclick="shuffle()">&#x21ba; Shuffle groups</button>
+  </div>
+
+  <div class="absent-panel" id="absentPanel">
+    <div class="absent-header">
+      <span>Uncheck students who are absent today</span>
+      <small id="absentCount">All 167 present</small>
+    </div>
+    <div class="absent-grid" id="absentGrid"></div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><strong id="s-present">167</strong>Present today</div>
+    <div class="stat"><strong id="s-absent">0</strong>Absent</div>
+    <div class="stat"><strong id="s-groups">—</strong>Groups</div>
+    <div class="stat"><strong id="s-size">—</strong>Group size</div>
+  </div>
+
+  <div class="groups-section">
+    <div class="groups-header">
+      <h2 id="groupsTitle">Groups</h2>
+      <span class="week-tag" id="weekTag">Select a week and shuffle</span>
+    </div>
+    <div class="groups-grid" id="groupsGrid">
+      <div class="placeholder" style="grid-column:1/-1">
+        <div class="icon">&#x1F500;</div>
+        <p>Press <strong>Shuffle groups</strong> to generate random groups.</p>
+        <small>Mark any absent students first, then shuffle.</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn" onclick="copyGroups()">&#x1F4CB; Copy groups to clipboard</button>
+    <button class="btn" onclick="window.print()">&#x1F5A8; Print group list</button>
+  </div>
+
+</div>
+
+<script>
+const ALL_STUDENTS = [
+  "Mei Nishihira","Takumi Iwao","Ami Okada","Yuina Oshikawa","Aki Katori",
+  "Kang He Lim","Utano Kigoshi","Haruku Kitagaki","Kaede Saito","Seiki Shiotani",
+  "Kagura Susa","Cheung Cyrus","Ayane Narumi","Rino Hirota","Aya Fujioka",
+  "Akane Fujiwara","Yune Miyamoto","Haruka Yamamoto","Aaman Karl Oskar","Yu Yongtai",
+  "Joyce Ong Si Min","Errkik Kamal Mirvatte","Fuuna Yano","Cristina Aoki","Reo Okada",
+  "Katsuki Karashima","Ryoka Kishi","Rino Takayama","Masahiro Haruna","Sakura Moriyama",
+  "Inori Asada","Mako Ito","Koharu Kawamura","Hinata Shimizu","Aiko Tokunaga",
+  "Nanaha Magara","Maria Neiburg","Gastrin Ulrich Jean Philippe","Taiki Shinohara","Xu Ziqi",
+  "Sun Lanyouyou","Kaoriko Iijima","Ryoka Ishii","Miyuka Inoue","Aika Iwashita",
+  "Rui Iwaya","Sho Ueno","Rin Oishi","Lily Otani","Hana Okamura",
+  "Masato Oda","Wen Qidong","Hibiki Katayama","Marisa Kato","Azusa Kawai",
+  "Amy Kyoka Kawada","Naoki Kanda","Yuki Kitajima","Kim Nalim","Jemela Cua",
+  "Honoka Koie","Naohiro Kodaka","Aoi Gotou","Leonardo Konasugawa","Satoshi Konishi",
+  "Yuki Konishi","Utai Komaki","Ko Konno","Aika Sakai","Mei Shiraishi",
+  "Remi Shintani","Tamaki Suenaga","Joshua Skinner","Rokka Suzuki","Marina Soda",
+  "Leo Sonobe","Riku Takagi","Kyoka Takeda","Yuria Takenowaki","Hayato Tajima",
+  "Maria Tanaka","Karin Tango","Sho Chaen","Zhang Xintong","Zheng Bowen",
+  "Mitsuki Teramoto","Nasir Bilawal","Nagito Nishi","Uta Nishihara","Eito Hashimura",
+  "Hina Hashimoto","Aoi Hasegawa","Atsushi Han","Gaia Hirata","Kazuma Hirano",
+  "Eduardo Candido Hirossi","Julianne Amane Fox","Masato Fukuoka","Shogo Fujibayashi","Yuki Fummiwa",
+  "Ouka Perry","Shota Henmi","Park Yongjin","Yamato Hosoda","Aika Masuda",
+  "Takahito Miyoshi","Riko Yoshida","Rira Motoki","Yuu Mominoki","Haru Morimoto",
+  "Monteiro Kimy Vitoria","Yuito Yamamura","Karin Yamamoto","Yuki Yamamoto","Rino Yoshida",
+  "Nao Wakamatsu","Kanna Watanabe","Abrorkhujayev Akhmadkhuja","Yin Lanrui","Villeneuve Benjamin",
+  "Uzor Louis Chinedu","Yan Shumin","Wu Zian","Shuvo Ishrakul Islam","Swetha Dewmini",
+  "Chen Jiajian","Chen Jiayu","Feng Xinyue","Min Yingjian","Yang Zijie",
+  "Rajakaruna Nipuni","Li Wanqi","Liu Yiming","Robinson Rian Elizabeth","Oh Hyungjoon",
+  "Momo Minato","Tensei Inoue","Shoei Utsunomiya","Weng Qing","Naho Oomoto",
+  "Kota Okumura","Miki Kamachi","Rinnosuke Kunihiro","Masaki Sakai","Rena Sasaki",
+  "Ota Shobayashi","Chen Yingtong","Yuna Tsuda","Ding Junzhe","Hiroto Nakazawa",
+  "Haruka Nakayama","Sayaka Nishii","Rumi Harada","Rintaro Mizumoto","Rin Miyazawa",
+  "Atsuya Yamada","Yang Bodong","Li Yifei","Xu Jingji","Huang Jingyuan",
+  "Zhao Xuziyou","Zhang Jingyi","Wang Yixu","Klein Nepomuk","Muhammad Wafri Mohammad Sabri",
+  "Labohm Jannes Wilko","Roca Duran Ana Sofia"
+];
+
+const GROUP_COLORS = [
+  { border: '#378ADD', label: '#042C53', bg: '#E6F1FB' },
+  { border: '#1D9E75', label: '#04342C', bg: '#E1F5EE' },
+  { border: '#EF9F27', label: '#412402', bg: '#FAEEDA' },
+  { border: '#D4537E', label: '#4B1528', bg: '#FBEAF0' },
+  { border: '#639922', label: '#173404', bg: '#EAF3DE' },
+  { border: '#D85A30', label: '#4A1B0C', bg: '#FAECE7' },
+  { border: '#7F77DD', label: '#26215C', bg: '#EEEDFE' },
+  { border: '#1D6A72', label: '#04342C', bg: '#D8EEEF' },
+];
+
+let groupSize = 5;
+let lastGroups = [];
+let absentOpen = false;
+let absentSet = new Set();
+
+function setSize(n) {
+  groupSize = n;
+  document.getElementById('btn4').classList.toggle('active', n === 4);
+  document.getElementById('btn5').classList.toggle('active', n === 5);
+}
+
+function toggleAbsent() {
+  absentOpen = !absentOpen;
+  const panel = document.getElementById('absentPanel');
+  panel.classList.toggle('open', absentOpen);
+  if (absentOpen && document.getElementById('absentGrid').children.length === 0) {
+    buildAbsentGrid();
+  }
+}
+
+function buildAbsentGrid() {
+  const grid = document.getElementById('absentGrid');
+  grid.innerHTML = ALL_STUDENTS.map((s, i) => `
+    <div class="absent-item" id="row${i}">
+      <input type="checkbox" id="ab${i}" checked onchange="toggleStudent(${i})">
+      <label for="ab${i}">${s}</label>
+    </div>
+  `).join('');
+}
+
+function toggleStudent(i) {
+  const checked = document.getElementById(`ab${i}`).checked;
+  const row = document.getElementById(`row${i}`);
+  if (!checked) {
+    absentSet.add(i);
+    row.classList.add('absent');
+  } else {
+    absentSet.delete(i);
+    row.classList.remove('absent');
+  }
+  const present = ALL_STUDENTS.length - absentSet.size;
+  const absent = absentSet.size;
+  document.getElementById('s-present').textContent = present;
+  document.getElementById('s-absent').textContent = absent;
+  document.getElementById('absentCount').textContent =
+    absent === 0 ? `All ${ALL_STUDENTS.length} present` : `${absent} absent, ${present} present`;
+}
+
+function getPresent() {
+  return ALL_STUDENTS.filter((_, i) => !absentSet.has(i));
+}
+
+function shuffle() {
+  const present = getPresent();
+  if (present.length === 0) return;
+
+  const arr = [...present].sort(() => Math.random() - 0.5);
+  const n = arr.length;
+  const numGroups = Math.round(n / groupSize);
+  const groups = Array.from({ length: numGroups }, () => []);
+  arr.forEach((s, i) => groups[i % numGroups].push(s));
+  lastGroups = groups;
+
+  const weekSel = document.getElementById('weekSel');
+  const weekText = weekSel.options[weekSel.selectedIndex].text;
+  document.getElementById('groupsTitle').textContent = `Groups — ${weekText}`;
+  document.getElementById('weekTag').textContent = weekText;
+
+  const sizes = [...new Set(groups.map(g => g.length))].sort();
+  document.getElementById('s-groups').textContent = groups.length;
+  document.getElementById('s-size').textContent = sizes.length === 1 ? sizes[0] : sizes.join(' / ');
+
+  const grid = document.getElementById('groupsGrid');
+  grid.innerHTML = groups.map((g, gi) => {
+    const c = GROUP_COLORS[gi % GROUP_COLORS.length];
+    return `
+      <div class="group-card" style="border-top: 3px solid ${c.border}; background: ${c.bg}20;">
+        <div class="group-label" style="color: ${c.label}; border-color: ${c.border}40;">
+          Group ${gi + 1} &nbsp;&middot;&nbsp; ${g.length} members
+        </div>
+        ${g.map(m => `<div class="member">${m}</div>`).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function updateWeekLabel() {
+  if (lastGroups.length > 0) shuffle();
+}
+
+function copyGroups() {
+  if (lastGroups.length === 0) { shuffle(); return; }
+  const weekSel = document.getElementById('weekSel');
+  const weekText = weekSel.options[weekSel.selectedIndex].text;
+  const text = `Extensive Reading — ${weekText}\n${'='.repeat(50)}\n\n` +
+    lastGroups.map((g, gi) =>
+      `Group ${gi + 1}:\n${g.map(m => `  • ${m}`).join('\n')}`
+    ).join('\n\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('success');
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('success'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
